@@ -19,7 +19,7 @@ export const remove_attr = (html: string, removeAttributes: string = ''): string
 		// or a self-closing slash at the end of the attribute string.
 		// Group 1: Full attribute text (if an attribute is matched)
 		// Group 2: Full slash text (e.g., " /" or "/") (if a slash at the end is matched)
-		const attributeOrSlashRegex = /([a-zA-Z0-9_:-]+(?:\s*=\s*(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|[^'"\s>]+))?)|(\s*\/?\s*$)/g;
+		const attributeOrSlashRegex = /([a-zA-Z0-9_:-]+(?:\s*=\s*(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|[^'"\s>]+))?)|((?<!\s)\s*(?:\/\s*)?$)/g;
 
 		// Regex to extract the name from a full attribute string (e.g., from 'class="foo"' extracts 'class')
 		const attributeNameExtractorRegex = /^([a-zA-Z0-9_:-]+)/;
