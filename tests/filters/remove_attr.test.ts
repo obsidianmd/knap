@@ -33,4 +33,12 @@ describe('remove_attr filter', () => {
 		const result = remove_attr('<a href="url" target="_blank">Link</a>', 'target');
 		expect(result).toContain('href="url"');
 	});
+
+	test('finishes quickly on a long run of whitespace inside a tag', () => {
+		const html = '<div id="a"' + ' '.repeat(4000) + '">Content</div>';
+		const start = performance.now();
+		const result = remove_attr(html, 'class');
+		expect(performance.now() - start).toBeLessThan(500);
+		expect(result).toContain('Content');
+	}, 20000);
 });
