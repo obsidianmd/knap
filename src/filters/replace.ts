@@ -15,14 +15,14 @@ export const validateReplaceParams = (param: string | undefined): ParamValidatio
 		if (!pair) return false;
 		const [search, replacementValue] = pair;
 		const quotedSearch = /^(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')$/.test(search.trim());
-		const regexSearch = /^\/(?:\\.|[^/\\])+\/[gimsuy]*$/.test(search.trim());
+		const regexSearch = /^\/(?:\\.|[^/\\])+\/[gimsuvy]*$/.test(search.trim());
 		const quotedReplacement = replacementValue.trim() === '' ||
 			/^(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')$/.test(replacementValue.trim());
 		return (quotedSearch || regexSearch) && quotedReplacement;
 	});
 	const legacyValid = /["'][^"']*["']\s*:\s*["'][^"']*["']/.test(unwrapParamList(param)) ||
 		/["'][^"']*["']\s*:/.test(unwrapParamList(param)) ||
-		/\/[^/]+\/[gimsuy]*\s*:/.test(unwrapParamList(param));
+		/\/[^/]+\/[gimsuvy]*\s*:/.test(unwrapParamList(param));
 
 	if (!allValid && !legacyValid) {
 		return {
