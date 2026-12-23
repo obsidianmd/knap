@@ -136,6 +136,24 @@ describe('replace filter via renderer', () => {
 		expect(result).toEqual({ output: 'x a b', errors: [], warnings: [] });
 	});
 
+	test.each([
+		[String.raw`{{msg|replace:"/\s/g":"_"}}`, 'a_b,c'],
+		[String.raw`{{msg|replace:"/\p{Z}/gu":"_"}}`, 'a_b,c'],
+		[String.raw`{{msg|replace:"/\p{Z}/gv":"_"}}`, 'a_b,c'],
+		[String.raw`{{msg|replace:"/[\p{P}\p{Z}]/gv":"_"}}`, 'a_b_c'],
+		// Set subtraction is only valid with the v flag.
+		[String.raw`{{msg|replace:"/[\p{L}--[b]]/gv":"_"}}`, '_ b,_'],
+	])('supports whitespace and Unicode classes in %s', async (template, output) => {
+		const result = await engine.render(template, { variables: { msg: 'a b,c' } });
+		expect(result).toEqual({ output, errors: [], warnings: [] });
+	});
+
+	test('warns when the u and v flags are combined', async () => {
+		const result = await engine.render('{{msg|replace:"/a/uv":"_"}}', { variables: { msg: 'a b' } });
+		expect(result.output).toBe('a b');
+		expect(result.warnings).toHaveLength(1);
+	});
+
 	test('decodes replacement escapes once through the template parser', async () => {
 		const template = String.raw`{{msg|replace:"x":"\\\\n"}}`;
 		const result = await engine.render(template, { variables: { msg: 'x' } });
@@ -150,6 +168,7 @@ describe('replace param validation', () => {
 		expect(validateReplaceParams('"/regex/g":"text"').valid).toBe(true);
 		expect(validateReplaceParams('"text":').valid).toBe(true);
 		expect(validateReplaceParams('/a:b/g:"text"').valid).toBe(true);
+		expect(validateReplaceParams('/a:b/gv:"text"').valid).toBe(true);
 	});
 
 	test('missing params returns error', () => {

@@ -84,11 +84,11 @@ export function processCharacter(char: string, state: ParserState): void {
 }
 
 export function isRegexPattern(str: string): boolean {
-	return /^\/(.+)\/([gimsuy]*)$/.test(str);
+	return /^\/(.+)\/([gimsuvy]*)$/.test(str);
 }
 
 export function parseRegexPattern(pattern: string): { pattern: string; flags: string } | null {
-	const match = pattern.match(/^\/(.+)\/([gimsuy]*)$/);
+	const match = pattern.match(/^\/(.+)\/([gimsuvy]*)$/);
 	if (!match) return null;
 	return {
 		pattern: match[1],
