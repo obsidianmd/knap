@@ -402,6 +402,17 @@ describe('Renderer', () => {
 			expect(result.output).toBe('Hello\nWorld');
 		});
 
+		test.each([
+			['a\n{% if x %}{{v}}{% endif %}', 'a\n\nb'],
+			['a\n{% set k = 1 %}{{v}}', 'a\n\nb'],
+			['a {% if x %}{{v}}{% endif %}', 'a \nb'],
+			['a\n{% for item in items %}{{item}}{% endfor %}', 'a\n\nb'],
+		])('preserves generated leading whitespace after a tag in %j', async (template, expected) => {
+			const result = await render(template, createContext({ x: true, v: '\nb', items: ['\nb'] }));
+			expect(result.errors).toEqual([]);
+			expect(result.output).toBe(expected);
+		});
+
 		test('renders variables preserving whitespace', async () => {
 			const ctx = createContext({ name: 'World' });
 			const result = await render('Hello {{ name }}!', ctx);
