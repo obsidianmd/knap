@@ -135,6 +135,9 @@ export async function renderAST(
 		budget.value(context.variables);
 		for (let i = 0; i < ast.length; i++) {
 			const node = ast[i];
+			if (state.pendingTrimRight && node.type !== 'text') {
+				state.pendingTrimRight = false;
+			}
 			const nodeOutput = await renderNode(node, state);
 			output = appendNodeOutput(output, nodeOutput, node, state);
 		}
@@ -220,41 +223,48 @@ async function renderVariable(node: VariableNode, state: RenderState): Promise<s
 	}
 }
 
+async function renderBranch(nodes: ASTNode[], trimRight: boolean, state: RenderState): Promise<string> {
+	if (trimRight) {
+		state.pendingTrimRight = true;
+	}
+	return renderNodes(nodes, state);
+}
+
 async function renderIf(node: IfNode, state: RenderState): Promise<string> {
 	try {
 		// Evaluate main condition
 		const conditionValue = await evaluateExpression(node.condition, state);
+		let result: string | null = null;
 
 		if (isTruthy(conditionValue)) {
-			const result = await renderNodes(node.consequent, state);
-			if (node.trimRight) {
-				state.pendingTrimRight = true;
-			}
-			return result;
+			result = await renderBranch(node.consequent, node.trimRight, state);
 		}
 
 		// Check elseif conditions
-		for (const elseif of node.elseifs) {
-			const elseifValue = await evaluateExpression(elseif.condition, state);
-			if (isTruthy(elseifValue)) {
-				const result = await renderNodes(elseif.body, state);
-				if (node.trimRight) state.pendingTrimRight = true;
-				return result;
+		if (result === null) {
+			for (const elseif of node.elseifs) {
+				const elseifValue = await evaluateExpression(elseif.condition, state);
+				if (isTruthy(elseifValue)) {
+					result = await renderBranch(elseif.body, node.trimRight, state);
+					break;
+				}
 			}
 		}
 
 		// Fall back to else
-		if (node.alternate) {
-			const result = await renderNodes(node.alternate, state);
-			if (node.trimRight) state.pendingTrimRight = true;
-			return result;
+		if (result === null && node.alternate) {
+			result = await renderBranch(node.alternate, node.trimRight, state);
 		}
 
-		if (node.trimRight) {
+		if (result === null) {
+			result = '';
+		}
+
+		if (result === '' && node.trimRight) {
 			state.pendingTrimRight = true;
 		}
 
-		return '';
+		return result;
 	} catch (error) {
 		state.errors.push(toRenderError(error, 'Error evaluating if condition', node.line, node.column));
 		return '';
@@ -330,11 +340,12 @@ async function renderFor(node: ForNode, state: RenderState): Promise<string> {
 			const loopState: RenderState = {
 				...state,
 				context: loopContext,
+				pendingTrimRight: node.trimRight,
 			};
 
-			const itemResult = await renderNodes(node.body, loopState);
-			// Remove the opening tag's line break, preserving additional blank lines.
-			const result = trimLeadingWhitespace(itemResult);
+			// The opening tag's trimRight removes only a leading template line
+			// break; generated values keep their own leading whitespace.
+			const result = await renderNodes(node.body, loopState);
 			// A false conditional can leave an iteration completely empty.
 			// It must not create a separator or become the final visible item.
 			if (result !== '') {
@@ -344,16 +355,18 @@ async function renderFor(node: ForNode, state: RenderState): Promise<string> {
 			}
 		}
 
-		if (node.trimRight) {
-			state.pendingTrimRight = true;
-		}
-
-		return results.map((result, index) => {
+		const output = results.map((result, index) => {
 			// The closing tag's line break separates iterations. Only remove it
 			// after the last iteration; retain any intentionally added blank lines.
 			if (index === results.length - 1) return trimTrailingWhitespace(result);
 			return result.endsWith('\n') ? result : result + '\n';
 		}).join('');
+
+		if (output === '' && node.trimRight) {
+			state.pendingTrimRight = true;
+		}
+
+		return output;
 	} catch (error) {
 		state.errors.push(toRenderError(error, 'Error in for loop', node.line, node.column));
 		return '';
@@ -385,6 +398,9 @@ async function renderSet(node: SetNode, state: RenderState): Promise<string> {
 async function renderNodes(nodes: ASTNode[], state: RenderState): Promise<string> {
 	let output = '';
 	for (const node of nodes) {
+		if (state.pendingTrimRight && node.type !== 'text') {
+			state.pendingTrimRight = false;
+		}
 		const nodeOutput = await renderNode(node, state);
 		output = appendNodeOutput(output, nodeOutput, node, state);
 	}
@@ -402,13 +418,9 @@ function appendNodeOutput(output: string, nodeOutput: string, node: ASTNode, sta
 		output = trimTrailingWhitespace(output);
 	}
 
-	// Handle trimRight from previous node - trim leading whitespace from this output
-	if (state.pendingTrimRight && nodeOutput.length > 0) {
-		output += trimLeadingWhitespace(nodeOutput);
-		state.pendingTrimRight = false;
-	} else {
-		output += nodeOutput;
-	}
+	// trimRight applies only to template text (handled in renderText), never
+	// to a variable's or nested block's rendered value.
+	output += nodeOutput;
 
 	return output;
 }
