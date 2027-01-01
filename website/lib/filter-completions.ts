@@ -17,6 +17,7 @@ export const filterParameters: Record<string, FilterParameterSuggestion[]> = {
   date: [formats, { ...formats, name: 'Data format' }],
   date_modify: [text('Interval', ...['year', 'month', 'week', 'day', 'hour', 'minute', 'second'].flatMap((unit) => [`+1 ${unit}`, `-1 ${unit}`]))],
   duration: [text('Format', 'HH:mm:ss', 'H:mm:ss', 'mm:ss', 'H', 'HH', 'm', 'mm', 's', 'ss')],
+  extract: [text('Pattern', '/ID:([0-9]+)/'), text('Capture', '$&', '$1')],
   replace: [text('Search', 'old', '/[aeiou]/g'), text('Replacement', 'new', '')],
   safe_name: [raw('Operating system', 'windows', 'mac', 'linux')],
   indent: [raw('Spaces', '2', '4', '0', '8')],

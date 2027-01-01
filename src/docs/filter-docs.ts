@@ -169,6 +169,16 @@ const docs: FilterDoc[] = [
   { slug: 'capitalize', name: 'capitalize', category: 'Text', summary: 'Uppercase the first character and lowercase the rest.', syntax: ['capitalize'], related: ['lower', 'title', 'upper'], examples: [example({ title: 'hELLO wORLD' }, '{{ title | capitalize }}', 'Hello world')] },
   { slug: 'decode-uri', name: 'decode_uri', category: 'Text', summary: 'Decode percent-encoded URI text.', syntax: ['decode_uri'], notes: ['Malformed URI sequences are returned unchanged.', recursiveMarkdownValues], examples: [example({ value: '%E4%BD%A0%E5%A5%BD' }, '{{ value | decode_uri }}', '你好', 'Unicode text'), example({ value: 'hello%20world' }, '{{ value | decode_uri }}', 'hello world', 'Spaces')] },
   { slug: 'encode-uri', name: 'encode_uri', category: 'Text', summary: 'Encode text for use as a URI component.', syntax: ['encode_uri'], notes: ['Reserved characters such as `/`, `?`, and `&` are encoded.', recursiveMarkdownValues], related: ['decode_uri'], examples: [example({ value: 'hello world/你好' }, '{{ value | encode_uri }}', 'hello%20world%2F%E4%BD%A0%E5%A5%BD')] },
+  {
+    slug: 'extract', name: 'extract', category: 'Text', summary: 'Return the first regular-expression match or one of its captures.',
+    syntax: ['extract:"/pattern/flags"', 'extract:"/(pattern)/":"$1"', 'extract:(pattern, selector)'],
+    parameters: ['Pass a quoted regular expression. The optional quoted selector is `$&` for the full match, `$1` through `$99` for numbered captures, or `$<name>` for a named capture.'],
+    notes: ['The filter uses the first match even with the global flag. A miss or an empty, missing, or unmatched capture returns an empty string.', 'Use the comma form when the pattern and selector come from variables.'],
+    related: ['replace'],
+    examples: [
+      example({ message: 'Ticket ID:42 is open' }, '{{ message | extract:"/ID:(\\d+)/":"$1" }}', '42'),
+    ],
+  },
   { slug: 'kebab', name: 'kebab', category: 'Text', summary: 'Convert text to kebab-case.', syntax: ['kebab'], related: ['camel', 'pascal', 'snake'], examples: [example({ title: 'Hello World' }, '{{ title | kebab }}', 'hello-world')] },
   { slug: 'lower', name: 'lower', category: 'Text', summary: 'Convert text to lowercase.', syntax: ['lower'], related: ['capitalize', 'title', 'upper'], examples: [example({ title: 'HELLO WORLD' }, '{{ title | lower }}', 'hello world')] },
   { slug: 'pascal', name: 'pascal', category: 'Text', summary: 'Convert text to PascalCase.', syntax: ['pascal'], related: ['camel', 'kebab', 'snake'], examples: [example({ title: 'hello world' }, '{{ title | pascal }}', 'HelloWorld')] },
@@ -394,7 +404,7 @@ export const filterDocs = docs.map((filter) => ({
 
 export const filterGroups: FilterGroup[] = [
   { id: 'formatting', label: 'Formatting', intro: 'Create links, callouts, lists, tables, and other Markdown structures.', filters: ['blockquote', 'bold', 'callout', 'code', 'code_block', 'comment', 'embed', 'escape_md', 'footnote', 'fragment_link', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hard_break', 'highlight', 'hr', 'image', 'italic', 'link', 'list', 'math', 'math_block', 'strike', 'table', 'table_pretty', 'wikilink', 'yaml', 'yaml_property'] },
-  { id: 'text', label: 'Text', intro: 'Normalize case, spacing, file names, and encoded text.', filters: ['camel', 'capitalize', 'decode_uri', 'encode_uri', 'indent', 'kebab', 'lower', 'pascal', 'replace', 'safe_name', 'snake', 'title', 'trim', 'truncate', 'truncatewords', 'uncamel', 'unescape', 'upper'] },
+  { id: 'text', label: 'Text', intro: 'Normalize case, spacing, file names, and encoded text.', filters: ['camel', 'capitalize', 'decode_uri', 'encode_uri', 'extract', 'indent', 'kebab', 'lower', 'pascal', 'replace', 'safe_name', 'snake', 'title', 'trim', 'truncate', 'truncatewords', 'uncamel', 'unescape', 'upper'] },
   { id: 'dates', label: 'Dates', intro: 'Parse, adjust, and format dates or durations.', filters: ['date', 'date_modify', 'duration'] },
   { id: 'numbers', label: 'Numbers', intro: 'Calculate, round, and format numeric values.', filters: ['calc', 'number_format', 'round'] },
   { id: 'collections', label: 'Collections', intro: 'Select, reshape, combine, and render arrays and objects.', filters: ['compact', 'first', 'join', 'last', 'length', 'map', 'merge', 'nth', 'object', 'parse_json', 'reverse', 'slice', 'sort', 'split', 'sum', 'template', 'unique', 'where'] },

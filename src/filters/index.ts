@@ -45,6 +45,7 @@ import { date } from './date';
 import { date_modify, validateDateModifyParams } from './date_modify';
 import { decode_uri } from './decode_uri';
 import { encode_uri } from './encode_uri';
+import { extract, validateExtractParams } from './extract';
 import { first } from './first';
 import { footnote } from './footnote';
 import { fragment_link } from './fragment_link';
@@ -114,6 +115,7 @@ const filterMetadata: Record<string, FilterMetadata> = {
 	code: { example: 'code:"typescript"', validateParams: validateCodeParams },
 	code_block: { example: 'code_block:"typescript"', validateParams: validateCodeParams },
 	date_modify: { example: 'date_modify:"+1 day"', validateParams: validateDateModifyParams },
+	extract: { example: 'extract:"/(item)/":"$1"', validateParams: validateExtractParams },
 	hr: { example: 'hr:before', validateParams: validateHrParams },
 	highlight: { example: 'highlight:blue', validateParams: validateHighlightParams },
 	map: { example: 'map:x => x.name', validateParams: validateMapParams },
@@ -218,6 +220,7 @@ const filters: Record<string, FilterFunction> = {
 	embed,
 	encode_uri,
 	escape_md,
+	extract,
 	first,
 	footnote,
 	fragment_link,

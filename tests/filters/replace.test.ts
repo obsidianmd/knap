@@ -27,6 +27,22 @@ describe('replace filter', () => {
 		expect(replace('hello world', '"e":"a","o":"0"')).toBe('hall0 w0rld');
 	});
 
+	test.each(['"a":"b","/^b$/":"c"', '"/^b$/":"ignored","a":"b","/^b$/":"c"'])(
+		'continues each replacement from the current result with %s',
+		param => expect(replace('a', param)).toBe('c'),
+	);
+
+	test('preserves the input when no replacement matches', () => {
+		expect(replace('a', '"/^b$/":"$1","z":"y"')).toBe('a');
+	});
+
+	test.each([
+		['Label=', '"/^Label=(\\w*)$/":"$1"'],
+		['Label', '"/^Label(?:=(\\w+))?$/":"$1"'],
+	])('allows an empty replacement from a capture in %s', (input, param) => {
+		expect(replace(input, param)).toBe('');
+	});
+
 	test('regex global replacement', () => {
 		expect(replace('hello world', '"/[aeiou]/g":"*"')).toBe('h*ll* w*rld');
 	});

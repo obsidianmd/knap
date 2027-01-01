@@ -198,6 +198,19 @@
       }
     },
     {
+      "id": "filters/extract/basic-usage",
+      "source": "src/docs/filter-docs.ts: extract: Basic usage",
+      "template": "{{ message | extract:\"/ID:(\\d+)/\":\"$1\" }}",
+      "variables": {
+        "message": "Ticket ID:42 is open"
+      },
+      "expected": {
+        "output": "42",
+        "errors": [],
+        "warnings": []
+      }
+    },
+    {
       "id": "filters/kebab/basic-usage",
       "source": "src/docs/filter-docs.ts: kebab: Basic usage",
       "template": "{{ title | kebab }}",
