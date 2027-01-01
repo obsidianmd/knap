@@ -158,7 +158,7 @@ interface RenderState {
 	budget: RenderBudget;
 	context: RenderContext;
 	errors: RenderError[];
-	pendingTrimRight: boolean;
+	pendingTrimRight: boolean | 'source';
 }
 
 // ============================================================================
@@ -204,6 +204,9 @@ function renderText(node: TextNode, state: RenderState): string {
 async function renderVariable(node: VariableNode, state: RenderState): Promise<string> {
 	// Handle trimLeft - this affects previous output (handled by caller via pendingTrimRight)
 	// For now, we handle trimRight by setting a flag for the next node
+
+	// Implicit set-tag trimming ends at interpolation, even when it renders empty.
+	if (state.pendingTrimRight === 'source') state.pendingTrimRight = false;
 
 	try {
 		const value = await evaluateExpression(node.expression, state);
@@ -371,7 +374,7 @@ async function renderSet(node: SetNode, state: RenderState): Promise<string> {
 		});
 
 		if (node.trimRight) {
-			state.pendingTrimRight = true;
+			state.pendingTrimRight = node.trimRightOutput ? true : 'source';
 		}
 
 		// Set produces no output
@@ -404,7 +407,7 @@ function appendNodeOutput(output: string, nodeOutput: string, node: ASTNode, sta
 
 	// Handle trimRight from previous node - trim leading whitespace from this output
 	if (state.pendingTrimRight && nodeOutput.length > 0) {
-		output += trimLeadingWhitespace(nodeOutput);
+		output += state.pendingTrimRight === true ? trimLeadingWhitespace(nodeOutput) : nodeOutput;
 		state.pendingTrimRight = false;
 	} else {
 		output += nodeOutput;

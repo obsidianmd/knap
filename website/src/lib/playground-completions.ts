@@ -145,7 +145,7 @@ function filterParameterCompletions(body: string, position: number, source: stri
   let depth = 0;
   quote = '';
   // Only top-level separators advance to the next argument. Colons in
-  // replacements are separators; colons in URLs, strings, or objects are not.
+  // extract and replace are separators; colons inside strings or objects are not.
   for (let index = start; index < body.length; index++) {
     const char = body[index];
     if (quote) {
@@ -154,7 +154,7 @@ function filterParameterCompletions(body: string, position: number, source: stri
     } else if (char === '"' || char === "'") quote = char;
     else if ('([{'.includes(char)) depth++;
     else if (')]}'.includes(char)) { if (--depth < 0) return null; }
-    else if (depth === 0 && filterMatch[1] !== 'nth' && (char === ',' || (char === ':' && /^(replace|replace_tags)$/.test(filterMatch[1])))) {
+    else if (depth === 0 && filterMatch[1] !== 'nth' && (char === ',' || (char === ':' && /^(extract|replace|replace_tags)$/.test(filterMatch[1])))) {
       argumentStart = index + 1;
       argumentIndex++;
     }

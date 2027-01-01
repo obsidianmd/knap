@@ -139,6 +139,7 @@ describe('filter argument completion catalog', () => {
   test('completes later and repeated arguments without splitting quoted punctuation', () => {
     expect(names('{{ cast | callout:("note", "A, B: C", ')).toEqual(['true', 'false']);
     expect(names('{{ title | number_format:(2, ".", ')).toContain(',');
+    expect(names('{{ title | extract:"/ID:([0-9]+)/":')).toContain('$1');
     expect(names('{{ title | replace:("a,b|c":"new", "d":')).toContain('new');
     expect(names('{{ title | remove_attr:("class", "style", ')).toContain('href');
     expect(names('{{ cast | table:("First", "Second", ')).toContain('Column 1');
@@ -180,13 +181,14 @@ describe('filter argument completion catalog', () => {
     for (const [name, slots] of Object.entries(filterParameters)) {
       if (!standardFilters[name]) continue;
       for (const [index, slot] of slots.entries()) {
-        const separator = name === 'replace' || name === 'replace_tags' ? ':' : ', ';
+        const colonSeparated = /^(extract|replace|replace_tags)$/.test(name);
+        const separator = colonSeparated ? ':' : ', ';
         const prefix = slots.slice(0, index).map((other) => other.values[0]).join(separator);
         const source = `{{ value | ${name}:${slots.length > 1 ? '(' : ''}${prefix}${index ? separator : ''}`;
         expect(suggest(source).options.length, `${name}, argument ${index + 1}`).toBeGreaterThan(0);
         for (const value of slot.values) {
           const args = slots.map((other, otherIndex) => otherIndex === index ? value : other.values[0]);
-          const params = name === 'replace' || name === 'replace_tags' ? args.join(':') : args.length === 1 ? args[0] : `(${args.join(', ')})`;
+          const params = colonSeparated ? args.join(':') : args.length === 1 ? args[0] : `(${args.join(', ')})`;
           const validation = standardFilters[name].metadata?.validateParams?.(params);
           expect(validation?.valid ?? true, `${name}:${params}`).toBe(true);
           const result = engine.validate(`{{ value | ${name}:${params} }}`);

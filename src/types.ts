@@ -29,7 +29,7 @@ export interface FilterContext<TContext = unknown> {
 	/** Evaluated filter arguments before Knap serializes them into the parameter string. */
 	rawArguments?: TemplateValue[];
 	reportWarning?: (warning: FilterWarning) => void;
-	/** False makes split literal and disables regex replacements. */
+	/** False makes split literal and disables regex replacement and extraction. */
 	allowRegex?: boolean;
 	/** Host budget checks, also used between built-in filter operations. */
 	checkValue?: (value: unknown) => void;
