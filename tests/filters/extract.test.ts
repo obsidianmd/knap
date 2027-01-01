@@ -104,4 +104,33 @@ describe('extract filter', () => {
 		expect(await engine.render('{{items|' + filter + '}}', context)).toEqual({ output: '', errors: [], warnings: [] });
 		expect(applyFiltersWithRegistry([], filter, standardFilters, context)).toBe('');
 	});
+
+	test('preserves regex escapes when a property decoder supplies a literal newline', async () => {
+		const filter = 'extract:("/.*Pronunciation:(\\w*?)(\n.*){1,}/gms":"$1")';
+		const context = { variables: { value: 'Pronunciation:alpha\nnext' } };
+		expect(await engine.render('{{value|' + filter + '}}', context))
+			.toEqual({ output: 'alpha', errors: [], warnings: [] });
+		expect(applyFiltersWithRegistry(context.variables.value, filter, standardFilters, context)).toBe('alpha');
+	});
+
+	test('ignores a delimiter-like escaped slash followed by flags, a quote, and a comma', async () => {
+		const filter = String.raw`extract:('/href="\/img",id=(\d+)/':"$1")`;
+		const context = { variables: { value: 'href="/img",id=42' } };
+		expect(await engine.render('{{value|' + filter + '}}', context))
+			.toEqual({ output: '42', errors: [], warnings: [] });
+		expect(applyFiltersWithRegistry(context.variables.value, filter, standardFilters, context)).toBe('42');
+	});
+
+	test.each([
+		['value %}{{input', '[ ]'],
+		['value %}\n  {{input', '[   ]'],
+		['value -%}{{input', '[]'],
+		['value-%}{{input', '[]'],
+		['value|lower-%}{{input', '[]'],
+		['value -%}{% set input = value %}{{input', '[ ]'],
+	])('handles a space-only capture after %j', async (boundary, output) => {
+		const template = '[{% set input = ' + boundary + '|extract:"/( +)/":"$1"}}]';
+		expect(await engine.render(template, { variables: { value: 'x y' } }))
+			.toEqual({ output, errors: [], warnings: [] });
+	});
 });

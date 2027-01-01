@@ -64,6 +64,7 @@ export interface SetNode extends BaseNode {
 	value: Expression;
 	trimLeft: boolean;
 	trimRight: boolean;
+	trimRightOutput?: true;
 }
 
 export type ASTNode = TextNode | VariableNode | IfNode | ForNode | SetNode;
@@ -599,8 +600,11 @@ function parseSetStatement(state: ParserState, startToken: Token, trimLeft: bool
 
 	// Consume tag_end
 	let trimRight = false;
+	let trimRightOutput = false;
 	if (check(state, 'tag_end')) {
-		trimRight = advance(state).trimRight || false;
+		const end = advance(state);
+		trimRight = end.trimRight || false;
+		trimRightOutput = end.value === '-%}';
 	} else {
 		state.errors.push({
 			message: 'Missing %} to close {% set %}',
@@ -615,6 +619,7 @@ function parseSetStatement(state: ParserState, startToken: Token, trimLeft: bool
 		value,
 		trimLeft,
 		trimRight,
+		...(trimRightOutput ? { trimRightOutput: true } : {}),
 		line: startToken.line,
 		column: startToken.column,
 	};

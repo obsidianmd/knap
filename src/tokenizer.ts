@@ -597,6 +597,14 @@ function tokenizeExpression(state: TokenizerState, mode: 'variable' | 'tag'): vo
 // Literal Tokenization
 // ============================================================================
 
+function isExtractPatternArgument(tokens: Token[]): boolean {
+	const colon = tokens.at(-1)?.type === 'lparen' ? tokens.length - 2 : tokens.length - 1;
+	return tokens[colon]?.type === 'colon'
+		&& tokens[colon - 1]?.type === 'identifier'
+		&& tokens[colon - 1]?.value === 'extract'
+		&& tokens[colon - 2]?.type === 'pipe';
+}
+
 function tokenizeString(state: TokenizerState): void {
 	const quote = state.input[state.pos];
 	const startLine = state.line;
@@ -614,7 +622,9 @@ function tokenizeString(state: TokenizerState): void {
 			advanceChar(state); // Skip closing quote
 			// Regex arguments have their own escapes. Preserve \s, \d, etc.,
 			// while still decoding escaped quotes and doubled backslashes.
-			if (parseRegexPattern(rawValue)) value = rawValue.replace(/\\([\\"'])/g, '$1');
+			// Only extract accepts regexes with host-decoded line breaks.
+			const pattern = isExtractPatternArgument(state.tokens) ? rawValue.replace(/[\r\n]/g, ' ') : rawValue;
+			if (parseRegexPattern(pattern)) value = rawValue.replace(/\\([\\"'])/g, '$1');
 			state.tokens.push({
 				type: 'string',
 				value,
@@ -764,6 +774,7 @@ function tokenizeIdentifier(state: TokenizerState): void {
 	let value = '';
 
 	while (state.pos < state.input.length && isIdentifierChar(state.input[state.pos])) {
+		if (state.mode === 'tag' && lookAhead(state, '-%}')) break;
 		value += state.input[state.pos];
 		advanceChar(state);
 	}

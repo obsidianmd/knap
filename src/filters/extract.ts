@@ -4,7 +4,7 @@ import { parseRegexPattern, unquoteParamToken, unwrapParamList } from '../parser
 import type { FilterContext } from '../types';
 import { errorMessage, reportFilterWarning } from './warnings';
 
-const extractArguments = /^(["']?)(\/.+?\/[gimsuy]*)\1(?:\s*[:,]\s*(.+))?$/;
+const extractArguments = /^(["']?)(\/(?:\\.|[^\\])+?\/[gimsuy]*)\1(?:\s*[:,]\s*(.+))?$/s;
 const captureSelector = /^\$(?:&|0[1-9]|[1-9]\d?|<[^<>]+>)$/;
 
 function parseExtractParams(param: string | undefined) {
@@ -13,7 +13,8 @@ function parseExtractParams(param: string | undefined) {
 	// arguments can contain colons, commas, and decoded quotes in the pattern.
 	const tokens = extractArguments.exec(unwrapParamList(param));
 	if (!tokens) return null;
-	const regex = parseRegexPattern(tokens[2]);
+	// A host can decode line breaks in the property template before rendering.
+	const regex = parseRegexPattern(tokens[2].replace(/\r/g, '\\r').replace(/\n/g, '\\n'));
 	const capture = tokens[3] === undefined ? '$&' : unquoteParamToken(tokens[3]);
 	if (!regex || !captureSelector.test(capture)) return null;
 	return { regex, capture };

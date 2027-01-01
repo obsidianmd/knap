@@ -51,6 +51,12 @@ describe('replace filter', () => {
 		expect(replace('HELLO world', '"/hello/i":"hi"')).toBe('hi world');
 	});
 
+	test('keeps legacy literal search for quoted regex-like text with a literal newline', async () => {
+		const template = '{{msg|replace:("/(\\w+)\nnext/":"changed")}}';
+		expect(await engine.render(template, { variables: { msg: '/(w+)\nnext/' } }))
+			.toEqual({ output: 'changed', errors: [], warnings: [] });
+	});
+
 	test('preserves escapes in regular expressions', () => {
 		expect(replace('a|b a b', '"/a\\|b/g":"x"')).toBe('x a b');
 	});
